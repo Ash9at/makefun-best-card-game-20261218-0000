@@ -37,5 +37,5 @@ writeFileSync(join(outputDir, 'dossier.json'), dossier);
 
 console.log('ECLIPSE HAND handed in: game/ + screenshots/ copied, dossier.json ' +
   dossier.length + ' bytes written to ' + outputDir);
-console.log('Screens in game: title, 12-rival ladder, table (both hands, moon dial, life totals), ' +
+console.log('Screens in game: title, 24-rival ladder, table (both hands, moon dial, life totals), ' +
   'eclipse table, 600-card collection, relic draft, help, win screen, loss screen.');
