@@ -180,7 +180,7 @@ function stageShot(kind) {
   if (kind === 'title') { state.screen = 'title'; render(); return; }
   if (kind === 'collection') { state.screen = 'collection'; render(); return; }
   if (kind === 'ladder') { state.rivalIndex = 4; state.screen = 'ladder'; render(); return; }
-  if (kind === 'win') { state.rivalIndex = 12; state.screen = 'win'; render(); return; }
+  if (kind === 'win') { state.rivalIndex = 24; state.screen = 'win'; render(); return; }
   if (kind === 'loss') { state.rivalIndex = 7; state.screen = 'loss'; render(); return; }
   /* table / eclipse: play a few autopilot tricks into a lively mid-game frame */
   state.rivalIndex = 6; /* Madame Corvina, eclipseborn */
@@ -214,16 +214,16 @@ function runSelfTest() {
   const lines = [];
   const check = (name, ok, detail) => lines.push((ok ? 'PASS' : 'FAIL') + ' ' + name + (detail ? ' — ' + detail : ''));
   const ids = new Set(CARD_POOL.map(c => c.uid));
-  const combos = new Set(CARD_POOL.filter(c => !c.special).map(c => c.suit + '/' + c.rank + '/' + c.finish));
-  check('200 cards in pool', CARD_POOL.length === 200, String(CARD_POOL.length));
-  check('200 unique card ids', ids.size === 200);
-  check('180 suit/rank/finish combos unique', combos.size === 180, String(combos.size));
-  check('20 named specials', CARD_POOL.filter(c => c.special).length === 20 &&
+  const combos = new Set(CARD_POOL.filter(c => !c.special).map(c => c.suit + '/' + c.rank + '/' + c.finish + '/' + c.phase));
+  check('600 cards in pool', CARD_POOL.length === 600, String(CARD_POOL.length));
+  check('600 unique card ids', ids.size === 600);
+  check('540 suit/rank/finish/phase combos unique', combos.size === 540, String(combos.size));
+  check('60 named specials', CARD_POOL.filter(c => c.special).length === 60 &&
     new Set(SPECIALS.map(s => s.name)).size === 20);
-  check('5 suits x 12 ranks x 3 finishes', SUITS.length === 5 && RANK_NAMES.length === 13 && FINISHES.length === 3);
-  check('12 rivals', RIVALS.length === 12 && new Set(RIVALS.map(r => r.name)).size === 12);
-  check('24 relics', RELICS.length === 24 && new Set(RELICS.map(r => r.name)).size === 24);
-  check('18 round events', EVENTS.length === 18 && new Set(EVENTS.map(e => e.name)).size === 18);
+  check('5 suits x 12 ranks x 3 finishes x 3 phases', SUITS.length === 5 && RANK_NAMES.length === 13 && FINISHES.length === 3 && PHASES.length === 3);
+  check('24 rivals', RIVALS.length === 24 && new Set(RIVALS.map(r => r.name)).size === 24);
+  check('48 relics', RELICS.length === 48 && new Set(RELICS.map(r => r.name)).size === 48);
+  check('36 round events', EVENTS.length === 36 && new Set(EVENTS.map(e => e.name)).size === 36);
 
   /* trump rotation + eclipse cadence */
   const m0 = newMatch(0, [], 42);
@@ -235,12 +235,17 @@ function runSelfTest() {
     !isEclipseTrick(m0, 4) && !isEclipseTrick(m0, 6));
 
   /* eclipse judging: low beats high, trump cursed */
-  const low = { suit: 1, rank: 2, finish: 0, name: 'low', special: null };
-  const high = { suit: 2, rank: 11, finish: 0, name: 'high', special: null };
+  const low = { suit: 1, rank: 2, finish: 0, phase: 1, name: 'low', special: null };
+  const high = { suit: 2, rank: 11, finish: 0, phase: 1, name: 'high', special: null };
   m0.trick = 5; m0.player.lastSuit = -1; m0.foe.lastSuit = -1; m0.player.chain = 0; m0.foe.chain = 0;
   check('eclipse: rank 2 beats rank 11', judgeTrick(m0, low, high).winner === 'player');
   m0.trick = 4;
   check('normal: rank 11 beats rank 2', judgeTrick(m0, low, high).winner === 'foe');
+  const waning = { suit: 1, rank: 5, finish: 0, phase: 2, name: 'waning', special: null };
+  const full = { suit: 1, rank: 5, finish: 0, phase: 1, name: 'full', special: null };
+  m0.trick = 5;
+  check('waning phase: -3 power in eclipse', cardPower(m0, m0.player, waning, { eclipse: true, trump: 0, foeCard: null }) ===
+    cardPower(m0, m0.player, full, { eclipse: true, trump: 0, foeCard: null }) - 3);
 
   /* chains, burn, guard, poison, steal */
   const m1 = newMatch(2, [RELICS[3]], 7); /* Ember Gloves */
@@ -263,7 +268,7 @@ function runSelfTest() {
     if (sim.over === 'win' || sim.over === 'loss') settled++;
     if (sim.over === 'win') wins++;
   }
-  check('all 12 rival matches settle', settled === 12, settled + '/12, autopilot wins ' + wins);
+  check('all 24 rival matches settle', settled === 24, settled + '/24, autopilot wins ' + wins);
   let simWins = 0;
   for (let s = 0; s < 30; s++) if (simulateMatch(5, [], 5000 + s).over === 'win') simWins++;
   check('mid-ladder match is contestable', simWins > 2 && simWins < 29, simWins + '/30 autopilot wins vs rival 6');

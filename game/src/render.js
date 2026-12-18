@@ -1,7 +1,7 @@
 'use strict';
 /* ECLIPSE HAND - rendering. Every screen is an HTML string built from game state:
    title, rival ladder, the table (both hands, moon dial, life), eclipse table,
-   200-card collection, relic draft, help, win screen and loss screen. */
+   600-card collection, relic draft, help, win screen and loss screen. */
 
 function esc(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -11,9 +11,18 @@ function suitStyle(card) {
   return '--suit:' + s.color + ';--suit-deep:' + s.deep;
 }
 function finishLabel(card) {
-  if (card.special) return '<b>✦ SPECIAL</b><br>' + esc(card.special.text);
+  const ph = PHASES[card.phase];
+  const phaseBit = '<br><span class="phase-bit">' + ph.glyph + ' ' + ph.name + ': ' + esc(ph.text) + '</span>';
+  if (card.special) return '<b>✦ SPECIAL</b><br>' + esc(card.special.text) + phaseBit;
   const f = FINISHES[card.finish];
-  return '<b>' + f.mark + ' ' + f.name.toUpperCase() + '</b><br>' + esc(f.text);
+  return '<b>' + f.mark + ' ' + f.name.toUpperCase() + '</b><br>' + esc(f.text) + phaseBit;
+}
+function cardArtHtml(card) {
+  const suit = SUITS[card.suit];
+  const pips = suit.glyph.repeat(Math.min(6, Math.ceil(card.rank / 2)));
+  return '<div class="cart"><span class="cart-moon">' + PHASES[card.phase].glyph + '</span>' +
+    '<span class="cart-glyph">' + suit.glyph + '</span>' +
+    '<span class="cart-pips">' + pips + '</span></div>';
 }
 function cardHtml(card, sizeClass, opts) {
   opts = opts || {};
@@ -30,12 +39,13 @@ function cardHtml(card, sizeClass, opts) {
     (opts.power !== undefined ? '<div class="pow-badge">' + opts.power + '</div>' : '') +
     (opts.trump ? '<div class="trump-tag">TRUMP</div>' : '') +
     '<div class="crank"><span>' + card.rank + '</span><span class="cglyph">' + suit.glyph + '</span></div>' +
+    cardArtHtml(card) +
     '<div class="cname">' + esc(card.name) + '</div>' +
     '<div class="cfinish">' + finishLabel(card) + '</div>' +
     (opts.keyHint ? '<div class="key-hint">[' + opts.keyHint + ']</div>' : '') +
     '</div>';
 }
-const RIVAL_SHORT = ['Mira','Fenwick','Vesper','Rook','Auctioneer','Anselm','Corvina','Inquisitor','Ashgrove','Nocturne','Regent','UMBRA'];
+const RIVAL_SHORT = ['Mira','Fenwick','Vesper','Rook','Auctioneer','Anselm','Corvina','Inquisitor','Ashgrove','Nocturne','Regent','UMBRA','Pippa','Bram','Sable','Gilt Twins','Tidewell','Caspar','Cartographer','Ashveil','Trumpeter','2nd Regent','Vespera','PENUMBRA'];
 function portraitHtml(rival, w, h, glyphSize, showName) {
   const bg = 'linear-gradient(160deg, hsl(' + rival.hue + ',55%,38%), hsl(' + rival.hue + ',65%,16%))';
   return '<div class="portrait" style="width:' + w + 'px;height:' + h + 'px;background:' + bg + '">' +
@@ -44,15 +54,15 @@ function portraitHtml(rival, w, h, glyphSize, showName) {
 }
 function countChipsHtml() {
   return '<div class="count-chips">' +
-    '<span class="chip"><b>200</b> cards · 5 suits × 12 ranks × 3 finishes + 20 named specials</span>' +
-    '<span class="chip"><b>12</b> rivals</span>' +
-    '<span class="chip"><b>24</b> relics</span>' +
-    '<span class="chip"><b>18</b> round events</span>' +
-    '<span class="chip"><b>6</b> mechanics</span></div>';
+    '<span class="chip"><b>600</b> illustrated cards · 5 suits × 12 ranks × 3 finishes × 3 moon phases + 60 named specials</span>' +
+    '<span class="chip"><b>24</b> rivals</span>' +
+    '<span class="chip"><b>48</b> relics</span>' +
+    '<span class="chip"><b>36</b> round events</span>' +
+    '<span class="chip"><b>9</b> mechanics</span></div>';
 }
 
 function renderTitleScreen(state) {
-  const strip = RIVALS.map(r => portraitHtml(r, 84, 96, 40, true)).join('');
+  const strip = RIVALS.map(r => portraitHtml(r, 40, 56, 21, true)).join('');
   return '<div class="moon" style="width:340px;height:340px;right:70px;top:56px"></div>' +
     '<div class="title-wrap">' +
     '<div class="game-title">ECLIPSE<br><span class="hand">HAND</span></div>' +
@@ -61,11 +71,11 @@ function renderTitleScreen(state) {
     countChipsHtml() +
     '<div class="title-btns">' +
     '<button class="btn" data-action="play">▶ &nbsp;Sit at the table</button>' +
-    '<button class="btn ghost" data-action="collection">200-card collection</button>' +
-    '<button class="btn ghost" data-action="ladder">12 rivals</button>' +
+    '<button class="btn ghost" data-action="collection">600-card collection</button>' +
+    '<button class="btn ghost" data-action="ladder">24 rivals</button>' +
     '<button class="btn ghost" data-action="help">How to play</button></div>' +
     '<div class="keys-hint">Mouse or keys 1–9 to play a card · B burn-to-draw · T turning key · C collection · L ladder · H help</div>' +
-    '<div class="rival-strip"><div class="strip-label">THE 12 RIVALS</div>' + strip + '</div>' +
+    '<div class="rival-strip"><div class="strip-label">THE 24 RIVALS</div>' + strip + '</div>' +
     '</div>';
 }
 
@@ -81,8 +91,8 @@ function renderLadderScreen(state) {
       '<div class="rtrait">' + esc(r.traitText) + '</div>' +
       '<div class="rhp">♥ ' + r.hp + ' life · favours ' + SUITS[r.bias].glyph + ' ' + SUITS[r.bias].name + '</div></div>';
   }).join('');
-  return '<div class="screen"><h2>THE <span class="accent">12 RIVALS</span></h2>' +
-    '<div class="sub">Climb the ladder to UMBRA, the First Eclipse. Beat a rival, draft 1 of 24 relics, sit down again.</div>' +
+  return '<div class="screen"><h2>THE <span class="accent">24 RIVALS</span></h2>' +
+    '<div class="sub">Climb the ladder past UMBRA to PENUMBRA, the Second Eclipse. Beat a rival, draft 1 of 48 relics, sit down again.</div>' +
     '<div class="ladder-grid">' + cards + '</div>' +
     '<div style="margin-top:20px"><button class="btn ghost" data-action="back">← Back</button></div></div>';
 }
@@ -90,20 +100,20 @@ function renderLadderScreen(state) {
 function renderCollectionScreen(state) {
   const tiles = CARD_POOL.map(c => {
     const suit = SUITS[c.suit];
-    const mark = c.special ? '✦ special' : FINISHES[c.finish].name;
+    const mark = (c.special ? '✦ special' : FINISHES[c.finish].name) + ' ' + PHASES[c.phase].glyph;
     return '<div class="tile' + (c.special ? ' special' : '') + '" style="' + suitStyle(c) +
       '" title="' + esc(c.name) + '"><span>' + c.rank + '</span>' +
       '<span class="tg">' + suit.glyph + '</span><span class="tm">' + mark + '</span></div>';
   }).join('');
-  const rivals = RIVALS.map(r => portraitHtml(r, 54, 54, 26, true)).join('');
+  const rivals = RIVALS.map(r => portraitHtml(r, 34, 34, 16, true)).join('');
   return '<div class="screen" style="padding:16px 40px">' +
-    '<h2 style="font-size:32px">THE <span class="accent">200-CARD</span> COLLECTION</h2>' +
-    '<div class="sub">5 suits (☾ Moon ★ Star ≋ Tide ✿ Thorn ◉ Eye) × 12 ranks × 3 finishes ' +
-    '(Plain = chain ×2 · Gilt = win heal 2 · Void = poison) = 180, plus 20 gold-rimmed named specials. ' +
+    '<h2 style="font-size:32px">THE <span class="accent">600-CARD</span> COLLECTION</h2>' +
+    '<div class="sub">5 suits (☾ Moon ★ Star ≋ Tide ✿ Thorn ◉ Eye) × 12 ranks × 3 finishes × 3 moon phases ' +
+    '(☽ Waxing trump +2 · ○ Full win heal 1 · ☾ Waning eclipse −3) = 540, plus 60 gold-rimmed named specials. ' +
     'Every tile below is a real card in the pool.</div>' +
     '<div class="collection-grid">' + tiles + '</div>' +
     '<div style="display:flex;gap:8px;align-items:center;margin-top:14px">' +
-    '<span style="color:var(--dim);font-size:14px">12 RIVALS →</span>' + rivals +
+    '<span style="color:var(--dim);font-size:14px">24 RIVALS →</span>' + rivals +
     '<button class="btn ghost" data-action="back" style="margin-left:auto">← Back</button></div></div>';
 }
 
@@ -115,7 +125,9 @@ function renderHelpScreen(state) {
     '<div><h3>⛓ Suit chains</h3>Play the same suit as your last card to build a chain: +2 power per link. Plain-finish cards double it.</div>' +
     '<div><h3>♨ Burn-to-draw</h3>Press B (or right-click a card) to burn it and draw 2 fresh cards. 3 burns per round.</div>' +
     '<div><h3>⛨ Guard · ☠ Poison · ◐ Steal</h3>Guard absorbs damage. Void cards poison: stacks tick at every trick start. Specials and relics steal life straight through guard.</div>' +
-    '<div><h3>♥ Winning</h3>Win tricks to deal damage (2 + half the margin). Empty the rival’s life before yours runs out, draft a relic, climb all 12 rivals. A round event twists every round.</div>' +
+    '<div><h3>☽ Moon phases · resonance</h3>Every card is Waxing (trump +2), Full (win: heal 1) or Waning (eclipse −3 power). Play the same phase twice in a row for phase resonance: +3 power, or −3 in an eclipse.</div>' +
+    '<div><h3>✦ Perfect trick · overkill spill</h3>Win by a margin of 10+ for a PERFECT TRICK: +3 guard and draw 1. Damage beyond the foe’s life spills back as healing (up to 5).</div>' +
+    '<div><h3>♥ Winning</h3>Win tricks to deal damage (2 + half the margin). Empty the rival’s life before yours runs out, draft 1 of 48 relics, climb all 24 rivals. One of 36 round events twists every round.</div>' +
     '</div><div style="margin-top:26px"><button class="btn" data-action="play">▶ Sit at the table</button> ' +
     '<button class="btn ghost" data-action="back">← Back</button></div></div>';
 }
@@ -196,7 +208,7 @@ function renderTableScreen(state) {
     SUITS[trump].glyph + ' ' + SUITS[trump].name + '</b>' +
     (eclipseNow ? ' · <b>ECLIPSE</b>' : ' · eclipse in ' + toEclipse) + '</div></div>' +
     '<div class="event-chip"><span class="ename">✦ ' + esc(m.event.name) + '</span><br>' + esc(m.event.text) +
-    '<br><span style="color:var(--dim)">Rival ' + (state.rivalIndex + 1) + ' of 12 · tricks won ' +
+    '<br><span style="color:var(--dim)">Rival ' + (state.rivalIndex + 1) + ' of 24 · tricks won ' +
     m.player.tricksWon + '–' + m.foe.tricksWon + '</span></div>' +
     '</div>' +
     '<div class="hand-row foe-hand">' + foeCards + '</div>' +
@@ -223,7 +235,7 @@ function renderRelicDraftScreen(state) {
   return '<div class="moon" style="width:260px;height:260px;right:60px;top:40px;opacity:.8"></div>' +
     '<div class="screen" style="text-align:center">' +
     '<h2>' + esc(RIVALS[state.rivalIndex - 1].name) + ' <span class="accent">BEATEN</span></h2>' +
-    '<div class="sub">Draft 1 relic of the 24 — it stays with you up the ladder. Next: ' +
+    '<div class="sub">Draft 1 relic of the 48 — it stays with you up the ladder. Next: ' +
     esc(RIVALS[state.rivalIndex].name) + ', ' + esc(RIVALS[state.rivalIndex].title) + '.</div>' +
     '<div class="relic-row">' + cards + '</div></div>';
 }
@@ -234,7 +246,7 @@ function renderWinScreen(state) {
     '<div class="end-wrap" style="position:relative">' +
     '<div class="end-title win">' + (champion ? '☾ CHAMPION ☽' : 'YOU WIN') + '</div>' +
     '<div class="end-sub">' + (champion
-      ? 'UMBRA, the First Eclipse, folds its hand. The moon turns for you now — all 12 rivals beaten, ' +
+      ? 'PENUMBRA, the Second Eclipse, folds its hand. The moon turns for you now — all 24 rivals beaten, ' +
         state.relics.length + ' relics carried to the top of the night table.'
       : 'The trick is yours and the table is quiet. The moon is already turning toward the next rival.') + '</div>' +
     countChipsHtml() +
@@ -242,7 +254,7 @@ function renderWinScreen(state) {
     '<span class="chip">relics held <b>' + state.relics.length + '</b></span></div>' +
     '<div class="title-btns" style="justify-content:center">' +
     '<button class="btn" data-action="play">▶ ' + (champion ? 'Play again' : 'Next rival') + '</button>' +
-    '<button class="btn ghost" data-action="collection">200-card collection</button>' +
+    '<button class="btn ghost" data-action="collection">600-card collection</button>' +
     '<button class="btn ghost" data-action="title">Title</button></div></div>';
 }
 
@@ -257,6 +269,6 @@ function renderLossScreen(state) {
     '<span class="chip">relics held <b>' + state.relics.length + '</b></span></div>' +
     '<div class="title-btns" style="justify-content:center">' +
     '<button class="btn" data-action="retry">▶ Rematch ' + esc(RIVAL_SHORT[RIVALS.indexOf(rival)] || rival.name) + '</button>' +
-    '<button class="btn ghost" data-action="ladder">12 rivals</button>' +
+    '<button class="btn ghost" data-action="ladder">24 rivals</button>' +
     '<button class="btn ghost" data-action="title">Title</button></div></div>';
 }

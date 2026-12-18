@@ -1,7 +1,8 @@
 'use strict';
-/* ECLIPSE HAND - rules engine. Six mechanics, all resolved here:
+/* ECLIPSE HAND - rules engine. Nine mechanics, all resolved here:
    1 rotating trump   2 suit chains   3 burn-to-draw
    4 guard            5 poison ticks  6 steal
+   7 moon phases + phase resonance  8 perfect trick  9 overkill spill
    Plus the eclipse: every 5th trick the table inverts and low power wins. */
 
 function makeRng(seed) {
@@ -27,7 +28,7 @@ const HAND_SIZE = 7;
 
 function newSide(isPlayer, maxHp) {
   return { isPlayer, hp: maxHp, maxHp, guard: 0, poison: 0,
-    hand: [], deck: [], lastSuit: -1, chain: 0, winStreak: 0,
+    hand: [], deck: [], lastSuit: -1, chain: 0, lastPhase: -1, phaseStreak: 0, winStreak: 0,
     burnsLeft: 3, tricksWon: 0 };
 }
 
@@ -70,7 +71,7 @@ function trumpSuit(m) {
 }
 
 function buildDeck(m, side) {
-  /* each side draws a 34-card deck from the full 200-card pool;
+  /* each side draws a 34-card deck from the full 600-card pool;
      the foe's deck leans toward its bias suit */
   let pool = CARD_POOL;
   if (!side.isPlayer) {
@@ -98,7 +99,7 @@ function startRound(m) {
   for (const side of [m.player, m.foe]) {
     side.hand = [];
     side.deck = buildDeck(m, side);
-    side.lastSuit = -1; side.chain = 0; side.winStreak = 0;
+    side.lastSuit = -1; side.chain = 0; side.lastPhase = -1; side.phaseStreak = 0; side.winStreak = 0;
     side.burnsLeft = 3 + (side.isPlayer ? relicValue(m.relics, 'burns') : 0);
     side.guard = 0;
   }
@@ -178,6 +179,11 @@ function cardPower(m, side, card, ctx) {
     if (ctx.eclipse && m.rival.trait === 'eclipseborn') p -= 4;
     if (ctx.eclipse && m.rival.trait === 'umbra') p -= 3;
   }
+  /* moon phases + phase resonance (mechanic 7) */
+  if (card.phase === 0 && isTrump) p += ctx.eclipse ? 2 : 2;      /* Waxing trump +2 (curse in eclipse) */
+  if (card.phase === 2 && ctx.eclipse) p -= 3;                    /* Waning: go low in eclipse */
+  if (side.lastPhase === card.phase && side.phaseStreak > 0)
+    p += ctx.eclipse ? -3 : 3;                                    /* phase resonance */
   if (m.event && m.event.fx === 'bloom' && card.suit === 3) p += ctx.eclipse ? -3 : 3;
   if (m.event && m.event.fx === 'starfall' && card.suit === 1) p += ctx.eclipse ? -3 : 3;
   return p;
@@ -242,8 +248,18 @@ function playTrick(m, pIdx, fIdx) {
     if (m.event && m.event.fx === 'stakes') damage = 2 + margin;
     if (winCard.special && winCard.special.fx === 'execute') damage += 5;
     if (winSide.isPlayer && winCard.rank >= 10) damage += relicValue(m.relics, 'highdmg');
+    const hpBeforeHit = Math.max(0, loseSide.hp) + loseSide.guard;
     const dealt = damageSide(loseSide, damage);
     notes.push((winSide.isPlayer ? 'You deal ' : 'Foe deals ') + dealt + ' damage');
+    if (damage > hpBeforeHit) { /* overkill spill (mechanic 9) */
+      const spill = Math.min(5, damage - hpBeforeHit);
+      healSide(winSide, spill); notes.push('Overkill spill: heal ' + spill);
+    }
+    if (margin >= 10) { /* perfect trick (mechanic 8) */
+      winSide.guard += 3; drawCards(m, winSide, 1);
+      notes.push('PERFECT TRICK: +3 guard, draw 1');
+    }
+    if (winCard.phase === 1) { healSide(winSide, 1); notes.push('Full moon: heal 1'); }
     winSide.tricksWon++;
     winSide.winStreak++;
     loseSide.winStreak = 0;
@@ -283,6 +299,8 @@ function playTrick(m, pIdx, fIdx) {
   for (const [side, card] of [[m.player, pCard], [m.foe, fCard]]) {
     if (side.lastSuit === card.suit) side.chain++;
     else { side.lastSuit = card.suit; side.chain = 1; }
+    if (side.lastPhase === card.phase) side.phaseStreak++;
+    else { side.lastPhase = card.phase; side.phaseStreak = 1; }
   }
 
   m.lastTrick = { pCard, fCard, verdict, damage, notes, trickNo: m.trick };

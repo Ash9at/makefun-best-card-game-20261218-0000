@@ -195,3 +195,28 @@ button { font-family: inherit; cursor: pointer; }
 .log-rail .log-head { color: var(--gold); font-weight: bold; font-size: 13px; letter-spacing: .1em; }
 .selftest { padding: 34px 48px; font-family: monospace; font-size: 19px; line-height: 1.7; white-space: pre-wrap; }
 </style>
+
+/* v2: illustrated card art + 600-tile collection + 24-rival strip */
+.card .cart { position: relative; height: 52px; margin-top: 2px; border-radius: 8px; overflow: hidden;
+  background: radial-gradient(circle at 72% 22%, rgba(255,255,255,.85), transparent 42%),
+    linear-gradient(155deg, var(--suit-deep,#35508c), var(--suit,#8fd0ff) 135%);
+  display: flex; align-items: center; justify-content: center; }
+.card .cart-glyph { font-size: 38px; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.65); line-height: 1; }
+.card .cart-moon { position: absolute; top: 3px; right: 7px; font-size: 19px; color: #fff8dc; text-shadow: 0 1px 4px rgba(0,0,0,.7); }
+.card .cart-pips { position: absolute; bottom: 2px; left: 0; right: 0; text-align: center; font-size: 11px; letter-spacing: 3px; color: rgba(255,255,255,.92); }
+.card .cname { margin-top: 6px; min-height: 30px; }
+.card .phase-bit { color: var(--suit-deep,#35508c); font-weight: bold; }
+.eclipse .card .phase-bit { color: #ffb199; }
+.size-foe .cart { height: 26px; } .size-foe .cart-glyph { font-size: 19px; }
+.size-foe .cart-moon { font-size: 11px; } .size-foe .cart-pips { display: none; }
+.size-foe .cname { margin-top: 3px; min-height: 18px; }
+.size-trick .cart { height: 62px; } .size-trick .cart-glyph { font-size: 46px; }
+.collection-grid { grid-template-columns: repeat(30, 1fr); gap: 3px; }
+.tile { height: 27px; font-size: 11px; border-radius: 4px; flex-direction: row; gap: 2px; }
+.tile .tg { font-size: 12px; } .tile .tm { font-size: 8.5px; }
+.ladder-grid { grid-template-columns: repeat(8, 1fr); gap: 9px; margin-top: 14px; }
+.rival-card { padding: 7px 5px; } .rival-card .rname { font-size: 13.5px; margin-top: 4px; }
+.rival-card .rtitle { font-size: 10.5px; } .rival-card .rtrait { font-size: 10.5px; margin-top: 3px; }
+.rival-card .rhp { font-size: 12px; margin-top: 2px; }
+.rival-strip { gap: 5px; } .portrait .pname { font-size: 8.5px; }
+.help-cols { grid-template-columns: 1fr 1fr 1fr; font-size: 15.5px; gap: 14px 26px; }

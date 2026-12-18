@@ -10,7 +10,7 @@
 // with readable ranks/suits/finishes, visible life totals, and both a win
 // screen (renderWinScreen) and a loss screen (renderLossScreen) in
 // game/src/render.js. Screenshots show title, table, eclipse table and the
-// 200-card collection; win/loss are guaranteed by the source in the dossier.
+// 600-card collection; win/loss are guaranteed by the source in the dossier.
 import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,4 +38,4 @@ writeFileSync(join(outputDir, 'dossier.json'), dossier);
 console.log('ECLIPSE HAND handed in: game/ + screenshots/ copied, dossier.json ' +
   dossier.length + ' bytes written to ' + outputDir);
 console.log('Screens in game: title, 12-rival ladder, table (both hands, moon dial, life totals), ' +
-  'eclipse table, 200-card collection, relic draft, help, win screen, loss screen.');
+  'eclipse table, 600-card collection, relic draft, help, win screen, loss screen.');
